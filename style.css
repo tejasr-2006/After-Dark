@@ -7,7 +7,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:8px
 h1,h2,#turn{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:500}
 h1{font-size:1.1rem;margin:0;color:var(--dim)}
 main{flex:1;display:flex;flex-direction:column}
-section{flex:1;display:flex;flex-direction:column;gap:12px;padding-bottom:12px}
+section,#gate{flex:1;display:flex;flex-direction:column;gap:12px;padding-bottom:12px}
 #gate{justify-content:center}
 button,input,select,textarea{font:inherit;color:inherit;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
 button{cursor:pointer}

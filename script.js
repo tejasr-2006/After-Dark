@@ -1,3 +1,5 @@
+import { CARDS, CATS } from "./cards.js";
+
 (() => {
 "use strict";
 const $ = s => document.querySelector(s);
@@ -12,12 +14,9 @@ let G = null, tick = null, left = 0, paused = false;
 
 const valid = c => !!c && Number.isInteger(Number(c.l)) && c.l >= 1 && c.l <= 5 &&
   typeof c.c === "string" && typeof c.t === "string" && !!c.t.trim();
-// Supports cards.js declaring either window.CARDS or const CARDS.
-const rawCards = typeof CARDS !== "undefined" ? CARDS : window.CARDS;
-const rawCats = typeof CATS !== "undefined" ? CATS : window.CATS;
-const deck = Array.isArray(rawCards) ? rawCards.filter(valid) : [];
+const deck = Array.isArray(CARDS) ? CARDS.filter(valid) : [];
 const allCards = () => [...deck, ...S.custom];
-const categories = () => [...new Set([...(Array.isArray(rawCats) ? rawCats : []), ...S.custom.map(c => c.c)]
+const categories = () => [...new Set([...(Array.isArray(CATS) ? CATS : []), ...S.custom.map(c => c.c)]
   .filter(c => typeof c === "string" && c.trim()))];
 const status = m => { $("#status").textContent = m; };
 
@@ -131,14 +130,13 @@ const close = () => $("#sheet").close();
 const commit = () => { save(); if (G) render(); };
 
 function askUnlock() {
-  const next = G.level + 1, ok = [false, false];
-  const buttons = G.names.map((name, i) => btn(`${name} agrees`, e => {
-    ok[i] = true; e.target.disabled = true;
-    if (ok[0] && ok[1]) { G.level = next; G.round = 0; commit(); close(); status(`Level ${next} unlocked.`); }
-  }));
+  const next = G.level + 1;
   sheet(`Unlock level ${next}, ${LEVELS[next - 1]}?`,
-    el("p", { textContent: "You both need to agree." + (next === 5 ? " This level may be explicit. Agree your boundaries and a stop word first." : "") }),
-    ...buttons, btn("Not now", close));
+    el("p", { textContent: "Continue only if you both agree." + (next === 5 ? " This level may be explicit. Agree your boundaries and a stop word first." : "") }),
+    btn("Both agree — continue", () => {
+      G.level = next; G.round = 0; commit(); close(); status(`Level ${next} unlocked.`);
+    }),
+    btn("Not now", close));
 }
 
 const pages = {
@@ -211,13 +209,22 @@ function confirmReset() {
 function gate() {
   $("#game").hidden = true; $("#gate").hidden = false;
   $("#mode").value = S.settings.mode;
-  document.querySelectorAll(".ok").forEach(x => x.checked = false);
+  $("#consent").checked = false;
   const g = S.session;
   $("#resume").hidden = !g;
   if (g) { $("#resume").textContent = `Resume game at level ${g.level}`; $("#n1").value = g.names[0]; $("#n2").value = g.names[1]; }
-  $("#start").disabled = $("#resume").disabled = true;
+  updateGate();
+}
+function canProceed() {
+  return !!$("#n1").value.trim() && !!$("#n2").value.trim() && $("#consent").checked;
+}
+function updateGate() {
+  const disabled = !canProceed();
+  $("#start").disabled = $("#resume").disabled = disabled;
 }
 function begin(session) {
+  if (!canProceed()) { updateGate(); return; }
+  session = { ...session, names: [$("#n1").value.trim(), $("#n2").value.trim()] };
   G = session; paused = false; resetTimer();
   $("#gate").hidden = true; $("#game").hidden = false;
   status(deck.length ? "" : "No cards found. Keep your cards.js beside index.html.");
@@ -229,13 +236,16 @@ function stop() {
   close(); gate(); status("Game stopped.");
 }
 
-document.querySelectorAll(".ok").forEach(box => box.addEventListener("change", () => {
-  const ready = [...document.querySelectorAll(".ok")].every(x => x.checked);
-  $("#start").disabled = $("#resume").disabled = !ready;
-}));
-$("#start").onclick = () => begin({ names: [$("#n1").value.trim() || "Player 1", $("#n2").value.trim() || "Player 2"],
-  level: 1, next: 0, holder: 0, round: 0, drawn: 0, skipped: 0, cur: null });
-$("#resume").onclick = () => begin(S.session);
+$("#n1").addEventListener("input", updateGate);
+$("#n2").addEventListener("input", updateGate);
+$("#consent").addEventListener("change", updateGate);
+$("#gate").addEventListener("submit", event => {
+  event.preventDefault();
+  begin({ level: 1, next: 0, holder: 0, round: 0, drawn: 0, skipped: 0, cur: null });
+});
+$("#resume").onclick = () => {
+  begin(S.session);
+};
 $("#mode").addEventListener("change", () => {
   S.settings.mode = $("#mode").value;
   save();
