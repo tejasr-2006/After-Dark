@@ -1,0 +1,11 @@
+{
+  "name": "AfterDark",
+  "short_name": "AfterDark",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0306",
+  "theme_color": "#17060c",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}],
+  "description": "A consent-first two-player card game."
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17060c">
+<meta name="description" content="AfterDark, a consent-first two-player card game.">
+<title>AfterDark</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+</head>
+<body>
+<header><h1>AfterDark</h1><button id="menuBtn" class="icon" aria-label="Menu" aria-haspopup="dialog">⋮</button></header>
+<main>
+<section id="gate">
+  <p>For two consenting adults. Either of you can skip, pause or stop at any time.</p>
+  <input id="n1" maxlength="30" placeholder="Player 1 name" aria-label="Player 1 name">
+  <input id="n2" maxlength="30" placeholder="Player 2 name" aria-label="Player 2 name">
+  <label for="mode">Game mode
+    <select id="mode">
+      <option value="Classic">Classic</option>
+      <option value="Surprise + Escalation">Surprise + Escalation</option>
+    </select>
+  </label>
+  <label><input type="checkbox" class="ok"> Player 1: I’m 18+ and want to play</label>
+  <label><input type="checkbox" class="ok"> Player 2: I’m 18+ and want to play</label>
+  <button id="resume" class="primary" hidden disabled>Resume game</button>
+  <button id="start" class="primary" disabled>Start new game</button>
+</section>
+<section id="game" hidden>
+  <p id="turn" aria-live="polite"></p>
+  <div class="stage">
+    <article id="card" aria-live="polite"><small id="tag"></small><h2 id="text"></h2></article>
+    <button id="fav" class="icon" aria-label="Save card" aria-pressed="false">♡</button>
+    <button id="timer" hidden></button>
+  </div>
+  <button id="draw" class="primary">Draw a card</button>
+  <button id="skip" class="quiet">Skip</button>
+</section>
+<p id="status" role="status"></p>
+</main>
+<dialog id="sheet" aria-labelledby="title">
+  <div class="head"><button id="back" class="icon" aria-label="Back">‹</button><h2 id="title"></h2><button id="close" class="icon" aria-label="Close">×</button></div>
+  <div id="body"></div>
+</dialog>
+<script src="cards.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
