@@ -1,5 +1,3 @@
-import { CARDS, CATS } from "./cards.js";
-
 (() => {
 "use strict";
 const $ = s => document.querySelector(s);
@@ -14,9 +12,9 @@ let G = null, tick = null, left = 0, paused = false;
 
 const valid = c => !!c && Number.isInteger(Number(c.l)) && c.l >= 1 && c.l <= 5 &&
   typeof c.c === "string" && typeof c.t === "string" && !!c.t.trim();
-const deck = Array.isArray(CARDS) ? CARDS.filter(valid) : [];
+const deck = Array.isArray(window.CARDS) ? window.CARDS.filter(valid) : [];
 const allCards = () => [...deck, ...S.custom];
-const categories = () => [...new Set([...(Array.isArray(CATS) ? CATS : []), ...S.custom.map(c => c.c)]
+const categories = () => [...new Set([...(Array.isArray(window.CATS) ? window.CATS : []), ...S.custom.map(c => c.c)]
   .filter(c => typeof c === "string" && c.trim()))];
 const status = m => { $("#status").textContent = m; };
 

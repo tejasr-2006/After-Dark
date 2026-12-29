@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-let gameLoadId = 0;
+const vm = require("node:vm");
 
 class Element {
   constructor(tagName = "") {
@@ -33,7 +33,7 @@ class Element {
   close() { this.open = false; }
 }
 
-async function loadGame(savedSession) {
+function loadGame(savedSession) {
   const root = path.join(__dirname, "..", "..");
   const elements = new Map();
   const storage = savedSession ? {
@@ -43,38 +43,37 @@ async function loadGame(savedSession) {
     if (!elements.has(selector)) elements.set(selector, new Element());
     return elements.get(selector);
   };
-  const cardsPath = path.join(root, "cards.js");
-  const cardsSource = fs.readFileSync(cardsPath, "utf8");
-  const cardsUrl = `data:text/javascript;base64,${Buffer.from(cardsSource).toString("base64")}`;
-  const cards = await import(cardsUrl);
   const document = {
     querySelector: get,
     querySelectorAll: () => [],
     createElement: tagName => new Element(tagName)
   };
-  Object.defineProperties(globalThis, {
-    document: { configurable: true, value: document },
-    window: { configurable: true, value: {} },
+  const context = vm.createContext({
+    document,
+    window: {},
     localStorage: {
-      configurable: true,
-      value: {
-        getItem: key => storage[key] || null,
-        setItem: (key, value) => { storage[key] = value; }
-      }
+      getItem: key => storage[key] || null,
+      setItem: (key, value) => { storage[key] = value; }
     },
-    location: { configurable: true, value: { protocol: "file:" } },
-    navigator: { configurable: true, value: {} }
+    location: { protocol: "file:" },
+    navigator: {},
+    setInterval,
+    clearInterval,
+    setTimeout,
+    clearTimeout,
+    Math,
+    JSON,
+    Set,
+    Array,
+    Number,
+    Object,
+    String,
+    confirm: () => true
   });
-  globalThis.confirm = () => true;
+  vm.runInContext(fs.readFileSync(path.join(root, "cards.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(root, "script.js"), "utf8"), context);
 
-  const scriptPath = path.join(root, "script.js");
-  const scriptSource = fs.readFileSync(scriptPath, "utf8");
-  const moduleSource = scriptSource.replace('from "./cards.js";', `from "${cardsUrl}";`);
-  if (moduleSource === scriptSource) throw new Error("script.js must import the deck module");
-  const scriptUrl = `data:text/javascript;base64,${Buffer.from(moduleSource).toString("base64")}#${gameLoadId++}`;
-  await import(scriptUrl);
-
-  return { get, storage, cards };
+  return { get, storage, cards: { CARDS: context.window.CARDS, CATS: context.window.CATS } };
 }
 
 module.exports = { loadGame };

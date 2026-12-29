@@ -4,25 +4,25 @@ const path = require("node:path");
 const test = require("node:test");
 const { loadGame } = require("./helpers/load-game");
 
-test("page loads the deck through the game ES module", async () => {
+test("page loads the updated deck before the classic game script", () => {
   const root = path.join(__dirname, "..");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const script = fs.readFileSync(path.join(root, "script.js"), "utf8");
 
-  assert.match(html, /<script type="module" src="script\.js"><\/script>/);
-  assert.doesNotMatch(html, /<script src="cards\.js"><\/script>/);
-  assert.match(script, /import\s+\{\s*CARDS,\s*CATS\s*\}\s+from\s+["']\.\/cards\.js["']/);
+  assert.match(html, /<script src="cards\.js"><\/script>\s*<script src="script\.js"><\/script>/);
+  assert.doesNotMatch(html, /<script type="module"/);
+  assert.doesNotMatch(script, /^\s*import\s/m);
 
-  const { cards } = await loadGame();
-  assert.equal(cards.CARDS.length, cards.CATS.length * cards.LEVELS.length * 10);
-  assert.equal(cards.CATS.length, 6);
+  const { cards } = loadGame();
+  assert.equal(cards.CARDS.length, 170);
+  assert.deepEqual(Array.from(cards.CATS), ["Truth", "Dare", "Fantasy", "Surprise"]);
   assert.ok(cards.CARDS.every(card =>
-    Number.isInteger(card.l) && card.l >= 1 && card.l <= cards.LEVELS.length &&
+    Number.isInteger(card.l) && card.l >= 1 && card.l <= 5 &&
     cards.CATS.includes(card.c) && typeof card.t === "string" && card.t.trim()
   ));
 });
 
-test("module-loaded deck is available to gameplay", async () => {
+test("classic-script deck is available to gameplay", async () => {
   const { get } = await loadGame();
   get("#n1").value = "Player One";
   get("#n2").value = "Player Two";

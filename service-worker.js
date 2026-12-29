@@ -1,4 +1,4 @@
-const CACHE_NAME = "afterdark-v9";
+const CACHE_NAME = "afterdark-v10";
 const CORE_FILES = ["./", "./index.html", "./style.css", "./script.js", "./manifest.json", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
