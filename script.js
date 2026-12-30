@@ -2,19 +2,21 @@
 "use strict";
 const $ = s => document.querySelector(s);
 const KEY = "afterdark";
-const LEVELS = ["Sweet", "Flirty", "Hot", "Wild", "Extreme"];
-const COMBO_MODE = "Surprise + Escalation";
-const MODES = ["Classic", COMBO_MODE];
+const LEVELS = ["Sweet", "Flirty", "Hot", "Wild", "Extreme", "Inferno"];
+const MODES = ["Classic", "Roulette", "Escalation", "Surprise", "Fantasy", "Endless", "Custom"];
 const LISTS = ["favs", "hist", "seen", "blocked", "off"];
 const S = { custom: [], favs: [], hist: [], seen: [], blocked: [], off: [], session: null,
   settings: { timer: false, seconds: 60, mode: "Classic" } };
-let G = null, tick = null, left = 0, paused = false;
+let G = null, tick = null, left = 0, spinner = null, paused = false;
 
-const valid = c => !!c && Number.isInteger(Number(c.l)) && c.l >= 1 && c.l <= 5 &&
+const valid = c => !!c && Number.isInteger(Number(c.l)) && c.l >= 1 && c.l <= 6 &&
   typeof c.c === "string" && typeof c.t === "string" && !!c.t.trim();
-const deck = Array.isArray(window.CARDS) ? window.CARDS.filter(valid) : [];
+// Supports cards.js declaring either window.CARDS or const CARDS.
+const rawCards = typeof CARDS !== "undefined" ? CARDS : window.CARDS;
+const rawCats = typeof CATS !== "undefined" ? CATS : window.CATS;
+const deck = Array.isArray(rawCards) ? rawCards.filter(valid) : [];
 const allCards = () => [...deck, ...S.custom];
-const categories = () => [...new Set([...(Array.isArray(window.CATS) ? window.CATS : []), ...S.custom.map(c => c.c)]
+const categories = () => [...new Set([...(Array.isArray(rawCats) ? rawCats : []), ...S.custom.map(c => c.c)]
   .filter(c => typeof c === "string" && c.trim()))];
 const status = m => { $("#status").textContent = m; };
 
@@ -26,10 +28,8 @@ function load() {
     for (const k of LISTS) if (Array.isArray(d[k])) S[k] = d[k].filter(x => typeof x === "string");
     if (Array.isArray(d.custom)) S.custom = d.custom.filter(valid).map(c => ({ l: Number(c.l), c: c.c, t: c.t.trim() }));
     Object.assign(S.settings, d.settings);
-    if (!MODES.includes(S.settings.mode))
-      S.settings.mode = ["Surprise", "Escalation"].includes(S.settings.mode) ? COMBO_MODE : "Classic";
     const g = d.session;
-    if (g && Array.isArray(g.names) && g.level >= 1 && g.level <= 5) S.session = g;
+    if (g && Array.isArray(g.names) && g.level >= 1 && g.level <= 6) S.session = g;
   } catch {
     try { if (raw) localStorage.setItem(KEY + "_backup", raw); } catch {}
     status("Saved data couldn’t be read, so a fresh game was set up.");
@@ -52,8 +52,8 @@ function render() {
   const cur = G.cur, i = cur ? G.holder : G.next;
   $("#turn").textContent = `${G.names[i]}’s turn`;
   $("#draw").textContent = paused ? "Resume" : cur ? `Draw for ${G.names[G.next]}` : "Draw a card";
-  $("#draw").disabled = !deck.length && !S.custom.length;
-  $("#skip").disabled = !cur || paused;
+  $("#draw").disabled = !!spinner || (!deck.length && !S.custom.length);
+  $("#skip").disabled = !cur || paused || !!spinner;
   $("#fav").hidden = !cur || paused;
   const saved = !!cur && S.favs.includes(cur.t);
   $("#fav").textContent = saved ? "♥" : "♡";
@@ -71,14 +71,16 @@ function draw() {
   const mode = S.settings.mode, known = categories();
   let cats = known.filter(c => !S.off.includes(c));
   let levels = [G.level];
-  // Classic narrows categories only if the deck has them.
+  // Classic and Fantasy narrow the categories only if the deck has them.
   if (mode === "Classic" && known.some(c => c === "Truth" || c === "Dare")) cats = cats.filter(c => c === "Truth" || c === "Dare");
-  if (mode === COMBO_MODE && G.round >= 5 && G.level < 5) { G.round = 0; return askUnlock(); }
+  if (mode === "Fantasy") cats = cats.filter(c => c === "Fantasy");
+  if (mode === "Endless" || mode === "Custom") levels = LEVELS.map((_, i) => i + 1).filter(l => l <= G.level);
+  if (mode === "Escalation" && G.round >= 5 && G.level < 6) { G.round = 0; return askUnlock(); }
   let pool = allCards().filter(c => levels.includes(Number(c.l)) && cats.includes(c.c) && !S.blocked.includes(c.t));
   if (!pool.length) { status("No cards match. Check the level and categories in the menu."); return; }
   status("");
   if ((G.drawn + 1) % 7 === 0 && pool.some(c => c.c === "Surprise")) pool = pool.filter(c => c.c === "Surprise");
-  else if (mode === COMBO_MODE) {
+  else if (mode === "Roulette" || mode === "Surprise") {
     const names = [...new Set(pool.map(c => c.c))], pick = names[Math.floor(Math.random() * names.length)];
     pool = pool.filter(c => c.c === pick);
   }
@@ -91,12 +93,19 @@ function draw() {
   }
   const card = fresh[Math.floor(Math.random() * fresh.length)];
   const reveal = () => {
-    resetTimer();
+    spinner = null; resetTimer();
     G.cur = card; G.holder = G.next; G.next = 1 - G.next; G.round++; G.drawn++;
     S.seen.push(card.t); S.hist = [card.t, ...S.hist.filter(t => t !== card.t)].slice(0, 100);
     save(); showCurrent(); render();
   };
-  reveal();
+  if (mode === "Roulette" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const names = categories(); let n = 0;
+    const spin = () => {
+      show("Spinning", names[n % names.length]);
+      spinner = setTimeout(++n < 8 ? spin : reveal, 80 + n * 15);
+    };
+    spin(); render();
+  } else reveal();
 }
 function skip() {
   if (!G.cur) return;
@@ -128,20 +137,21 @@ const close = () => $("#sheet").close();
 const commit = () => { save(); if (G) render(); };
 
 function askUnlock() {
-  const next = G.level + 1;
+  const next = G.level + 1, ok = [false, false];
+  const buttons = G.names.map((name, i) => btn(`${name} agrees`, e => {
+    ok[i] = true; e.target.disabled = true;
+    if (ok[0] && ok[1]) { G.level = next; G.round = 0; commit(); close(); status(`Level ${next} unlocked.`); }
+  }));
   sheet(`Unlock level ${next}, ${LEVELS[next - 1]}?`,
-    el("p", { textContent: "Continue only if you both agree." + (next === 5 ? " This level may be explicit. Agree your boundaries and a stop word first." : "") }),
-    btn("Both agree — continue", () => {
-      G.level = next; G.round = 0; commit(); close(); status(`Level ${next} unlocked.`);
-    }),
-    btn("Not now", close));
+    el("p", { textContent: "You both need to agree." + (next >= 5 ? " This level may be explicit. Agree your boundaries and a stop word first." : "") }),
+    ...buttons, btn("Not now", close));
 }
 
 const pages = {
   Menu() {
     const items = G ? [
       btn(paused ? "Resume" : "Pause", () => {
-        paused = !paused; stopTimer(); close();
+        paused = !paused; stopTimer(); clearTimeout(spinner); spinner = null; close();
         if (paused) show("", "Paused. Check in with each other."); else showCurrent();
         render();
       }),
@@ -177,7 +187,7 @@ const pages = {
   },
   Settings() {
     const set = (k, v) => { S.settings[k] = v; if (G) resetTimer(); commit(); };
-    const nodes = [];
+    const nodes = [select("Game mode", MODES.map(m => [m, m]), S.settings.mode, v => set("mode", v))];
     if (G) nodes.push(select("Level", LEVELS.map((n, i) => [i + 1, `${i + 1}, ${n}${i + 1 > G.level ? " (locked)" : ""}`]), G.level, v => {
       if (Number(v) > G.level) return askUnlock();
       G.level = Number(v); G.round = 0; commit();
@@ -206,23 +216,13 @@ function confirmReset() {
 /* Game flow */
 function gate() {
   $("#game").hidden = true; $("#gate").hidden = false;
-  $("#mode").value = S.settings.mode;
-  $("#consent").checked = false;
+  document.querySelectorAll(".ok").forEach(x => x.checked = false);
   const g = S.session;
   $("#resume").hidden = !g;
   if (g) { $("#resume").textContent = `Resume game at level ${g.level}`; $("#n1").value = g.names[0]; $("#n2").value = g.names[1]; }
-  updateGate();
-}
-function canProceed() {
-  return !!$("#n1").value.trim() && !!$("#n2").value.trim() && $("#consent").checked;
-}
-function updateGate() {
-  const disabled = !canProceed();
-  $("#start").disabled = $("#resume").disabled = disabled;
+  $("#start").disabled = $("#resume").disabled = true;
 }
 function begin(session) {
-  if (!canProceed()) { updateGate(); return; }
-  session = { ...session, names: [$("#n1").value.trim(), $("#n2").value.trim()] };
   G = session; paused = false; resetTimer();
   $("#gate").hidden = true; $("#game").hidden = false;
   status(deck.length ? "" : "No cards found. Keep your cards.js beside index.html.");
@@ -230,24 +230,17 @@ function begin(session) {
 }
 // Stopping keeps the game resumable; both players must confirm again.
 function stop() {
-  stopTimer(); save(); G = null; paused = false;
+  stopTimer(); clearTimeout(spinner); spinner = null; save(); G = null; paused = false;
   close(); gate(); status("Game stopped.");
 }
 
-$("#n1").addEventListener("input", updateGate);
-$("#n2").addEventListener("input", updateGate);
-$("#consent").addEventListener("change", updateGate);
-$("#gate").addEventListener("submit", event => {
-  event.preventDefault();
-  begin({ level: 1, next: 0, holder: 0, round: 0, drawn: 0, skipped: 0, cur: null });
-});
-$("#resume").onclick = () => {
-  begin(S.session);
-};
-$("#mode").addEventListener("change", () => {
-  S.settings.mode = $("#mode").value;
-  save();
-});
+document.querySelectorAll(".ok").forEach(box => box.addEventListener("change", () => {
+  const ready = [...document.querySelectorAll(".ok")].every(x => x.checked);
+  $("#start").disabled = $("#resume").disabled = !ready;
+}));
+$("#start").onclick = () => begin({ names: [$("#n1").value.trim() || "Player 1", $("#n2").value.trim() || "Player 2"],
+  level: 1, next: 0, holder: 0, round: 0, drawn: 0, skipped: 0, cur: null });
+$("#resume").onclick = () => begin(S.session);
 $("#draw").onclick = draw;
 $("#skip").onclick = skip;
 $("#fav").onclick = () => {

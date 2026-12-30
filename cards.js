@@ -182,8 +182,229 @@ Swap roles: whoever was leading now surrenders.
 Final round: each name one wish. Grant both if you both say yes.`
 }
 };
-window.CATS = ["Truth", "Dare", "Fantasy", "Surprise"];
+window.CATS = ["Truth", "Dare", "Fantasy", "Surprise", "Together", "Tease", "Massage", "Would You Rather"];
 window.CARDS = Object.entries(DECK).flatMap(([l, cats]) =>
   Object.entries(cats).flatMap(([c, block]) =>
     block.split("\n").map(t => ({ l: Number(l), c, t: t.trim() }))));
+const MORE = {
+ "1": {
+  "Together": [
+   "Both close your eyes and share one slow, soft kiss.",
+   "Cuddle in your favourite position until the next draw.",
+   "Both say your favourite memory of this month at once.",
+   "Breathe in sync, foreheads touching, for 30 seconds."
+  ]
+ },
+ "2": {
+  "Together": [
+   "Kiss without using your hands for 20 seconds.",
+   "Dance as close as you can for one song.",
+   "Both whisper what you want to do later.",
+   "Trade neck kisses, taking turns, getting slower each time."
+  ]
+ },
+ "3": {
+  "Together": [
+   "Undress each other by one item each, without rushing.",
+   "Make out while neither of you may use your hands.",
+   "Trade two-minute massages wearing as little as you like.",
+   "Both show where you want to be touched, then do it."
+  ],
+  "Dare": [
+   "Straddle your partner and kiss them until they ask for more.",
+   "Kiss everywhere your partner's clothes end."
+  ],
+  "Truth": [
+   "What did I do last time that you still think about?"
+  ]
+ },
+ "4": {
+  "Together": [
+   "Undress each other completely, if you both want to.",
+   "Grind slowly together for one song without going further.",
+   "Take a steamy shower, or act out how it would go.",
+   "Touch each other while keeping eye contact. No kissing yet."
+  ],
+  "Dare": [
+   "Tease your partner with your mouth everywhere except where they want it most.",
+   "Blindfold your partner and take your time with their whole body."
+  ],
+  "Truth": [
+   "What do you want me to do until you can't stay quiet?"
+  ]
+ },
+ "5": {
+  "Together": [
+   "Pleasure each other at the same time for as long as you like.",
+   "Try a position neither of you has tried before.",
+   "Bring each other close, stop, breathe, then start again.",
+   "No more waiting: take each other to bed and finish the game there."
+  ],
+  "Dare": [
+   "Use your mouth between your partner's legs until they say switch.",
+   "Ride or thrust slowly while your partner sets the pace with words.",
+   "Make your partner beg before you give them what they want."
+  ],
+  "Truth": [
+   "Describe exactly how you want to climax tonight."
+  ],
+  "Surprise": [
+   "Your partner chooses the place, the position and the pace. Accept or swap."
+  ]
+ }
+};
+for (const [l, cats] of Object.entries(MORE))
+  for (const [c, list] of Object.entries(cats))
+    window.CARDS.push(...list.map(t => ({ l: Number(l), c, t })));
+for (const [c, levels] of Object.entries({
+ "Tease": {
+  "1": [
+   "Lean in for a kiss, then kiss their nose instead.",
+   "Hug from behind and whisper something sweet.",
+   "Give five tiny kisses anywhere on the face."
+  ],
+  "2": [
+   "Brush your lips over theirs for 20 seconds without kissing.",
+   "Kiss any spot above the shoulders for one minute.",
+   "Hug tightly and let your hands wander down their back."
+  ],
+  "3": [
+   "Lick or kiss any part your partner chooses for one minute.",
+   "Kiss slowly downward and stop at the waistband.",
+   "Touch over clothing for one minute. They may not touch back."
+  ],
+  "4": [
+   "Lick any part of your partner's body you like for one minute.",
+   "Kiss and lick their chest for one minute.",
+   "Breathe and kiss around their most sensitive spot without touching it."
+  ],
+  "5": [
+   "Give your partner oral for one minute. A blowjob counts.",
+   "Use your tongue wherever your partner asks for one minute.",
+   "Rub against each other with nothing between, holding off on sex until the next card."
+  ]
+ },
+ "Massage": {
+  "1": [
+   "Massage your partner's hands for one minute.",
+   "Give a one-minute head massage."
+  ],
+  "2": [
+   "Massage neck and shoulders, finishing with a kiss.",
+   "Give a foot or calf massage for one minute."
+  ],
+  "3": [
+   "Massage their bare back, kissing down the spine.",
+   "Massage their thighs, moving slowly higher."
+  ],
+  "4": [
+   "Oil massage their chest, hips and thighs for two minutes.",
+   "Massage their bottom, then kiss where your hands were."
+  ],
+  "5": [
+   "Massage between their legs, slowly, for one minute.",
+   "Full body massage with no clothes. End wherever you both want."
+  ]
+ },
+ "Would You Rather": {
+  "1": [
+   "Would you rather have a long hug or a long kiss right now?",
+   "Would you rather cuddle in bed or dance in the kitchen?"
+  ],
+  "2": [
+   "Would you rather be kissed on the neck or on the lips?",
+   "Would you rather tease or be teased?"
+  ],
+  "3": [
+   "Would you rather undress me or be undressed?",
+   "Would you rather have the lights on or off?"
+  ],
+  "4": [
+   "Would you rather give oral or receive it first?",
+   "Would you rather be on top or underneath?"
+  ],
+  "5": [
+   "Would you rather have slow sex now or a long build-up first?",
+   "Would you rather finish this game in bed, in the shower or right here?"
+  ]
+ }
+}))
+  for (const [l, list] of Object.entries(levels))
+    window.CARDS.push(...list.map(t => ({ l: Number(l), c, t })));
+for (const [l, cats] of Object.entries({
+ "4": {
+  "Dare": [
+   "Kiss your partner deeply while your hand wanders wherever they guide it.",
+   "Strip your partner to nothing, kissing each new spot.",
+   "Press your partner against a wall and kiss them hard."
+  ],
+  "Tease": [
+   "Kiss up both inner thighs and stop just short.",
+   "Whisper in detail what you will do to them at level 5."
+  ],
+  "Together": [
+   "Lie skin to skin and move slowly, with no sex yet."
+  ]
+ },
+ "5": {
+  "Dare": [
+   "Give your partner oral and stop just before they finish.",
+   "Use your hands and mouth together until your partner says enough.",
+   "Climb on top and tease until neither of you wants to wait."
+  ],
+  "Tease": [
+   "Lick slowly everywhere except the one place they want, then go there.",
+   "Go to the edge twice. No finishing until a later card."
+  ],
+  "Together": [
+   "Give each other oral at the same time.",
+   "Have sex in a position your partner picks, slowly, for two minutes.",
+   "Switch to a second position and let the other set the pace.",
+   "Forget the cards. Finish each other however you both love most."
+  ],
+  "Fantasy": [
+   "Pick your hottest fantasy from tonight and start it now."
+  ],
+  "Truth": [
+   "What will push you over the edge right now?"
+  ]
+ }
+}))
+  for (const [c, list] of Object.entries(cats))
+    window.CARDS.push(...list.map(t => ({ l: Number(l), c, t })));
+for (const [c, list] of Object.entries({
+ "Massage": [
+  "Full naked oil massage, front and back, taking your time.",
+  "Slide your oiled body slowly against your partner's back and chest."
+ ],
+ "Dare": [
+  "Give your partner oral until the timer ends.",
+  "Guide your partner inside, or take them in, and start slowly.",
+  "Have penetrative sex in a position you choose until the next draw.",
+  "Let your partner pick the position and the pace for penetration."
+ ],
+ "Tease": [
+  "Pause right at the start of penetration and wait until one of you asks.",
+  "Alternate oral and teasing with your hands, without letting them finish."
+ ],
+ "Together": [
+  "Give each other oral at once until you both want more.",
+  "Make love face to face, slowly, keeping eye contact.",
+  "Change to a position you both love and go at full passion.",
+  "No more cards: finish together however you both want."
+ ],
+ "Truth": [
+  "How do you want it right now: slower, deeper or faster?"
+ ],
+ "Fantasy": [
+  "Act out your favourite fantasy all the way through."
+ ],
+ "Surprise": [
+  "Your partner chooses: oil, mouth or all the way. Accept or swap."
+ ],
+ "Would You Rather": [
+  "Would you rather be on top or be taken from behind?"
+ ]
+}))
+  window.CARDS.push(...list.map(t => ({ l: 6, c, t })));
 })();
