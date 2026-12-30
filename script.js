@@ -83,17 +83,16 @@ function draw() {
   let pool = allCards().filter(c => levels.includes(Number(c.l)) && cats.includes(c.c) && !S.blocked.includes(c.t));
   if (!pool.length) { status("No cards match. Check the level and categories in the menu."); return; }
   status("");
-  if ((G.drawn + 1) % 7 === 0 && pool.some(c => c.c === "Surprise")) pool = pool.filter(c => c.c === "Surprise");
-  else if (mode === COMBO_MODE) {
-    const names = [...new Set(pool.map(c => c.c))], pick = names[Math.floor(Math.random() * names.length)];
-    pool = pool.filter(c => c.c === pick);
-  }
   let fresh = pool.filter(c => !S.seen.includes(c.t));
   if (!fresh.length) {
     const texts = new Set(pool.map(c => c.t));
     S.seen = S.seen.filter(t => !texts.has(t));
     fresh = pool.length > 1 ? pool.filter(c => c.t !== S.hist[0]) : pool;
     status("You’ve seen all of these, so they’ve been reshuffled.");
+  }
+  if ((G.drawn + 1) % 7 === 0) {
+    const surprise = fresh.filter(c => c.c === "Surprise");
+    if (surprise.length) fresh = surprise;
   }
   const card = fresh[Math.floor(Math.random() * fresh.length)];
   const reveal = () => {
@@ -247,6 +246,7 @@ $("#n2").addEventListener("input", updateGate);
 $("#consent").addEventListener("change", updateGate);
 $("#gate").addEventListener("submit", event => {
   event.preventDefault();
+  S.seen = [];
   begin({ level: 1, next: 0, holder: 0, round: 0, drawn: 0, skipped: 0, cur: null });
 });
 $("#resume").onclick = () => begin(S.session);

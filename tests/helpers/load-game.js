@@ -33,11 +33,14 @@ class Element {
   close() { this.open = false; }
 }
 
-function loadGame(savedSession) {
+function loadGame(savedSession, savedData = {}) {
   const root = path.join(__dirname, "..", "..");
   const elements = new Map();
-  const storage = savedSession ? {
-    afterdark: JSON.stringify({ session: savedSession })
+  const storage = savedSession || Object.keys(savedData).length ? {
+    afterdark: JSON.stringify({
+      ...savedData,
+      ...(savedSession ? { session: savedSession } : {})
+    })
   } : {};
   const get = selector => {
     if (!elements.has(selector)) elements.set(selector, new Element());
